@@ -25,10 +25,10 @@ title: Zhenhao Ni
 # A short description (~150 chars) of the page used for the meta description tag.
 # Can use markdown, but no more than one paragraph (enforced by `>`)
 description: >
-  Personal website of Zhenhao Ni
+  Zhenhao Ni’s research on humanoid robot learning, simulation, and manipulation.
 
 # A shorter description for the sidebar.
-tagline: Research Intern at XVI Robotics
+tagline: Humanoid robotics and robot learning
 # When I consider the short duration of my life, swallowed up in the eternity before and after… I am frightened, and astonished to see myself here rather than there.
 
 # A list of keywords for your blog
@@ -61,6 +61,8 @@ menu:
     url: /
   - title: Publications
     url: /#publications
+  - title: Experience
+    url: /#experience
   - title: Blog
     url: /blog/
 
