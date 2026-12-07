@@ -1,16 +1,18 @@
-/* 星轨 · Trails — colour mode, drawer-integrated star trails, news rail, scroll-spy & Hydejack push-state sync */
+/* 星轨 · Trails — Editorial Gallery colour mode, seamless cross-seam star-trail extension, news rail & Hydejack sync */
 (function () {
   var root = document.documentElement;
   var lightMq = window.matchMedia('(prefers-color-scheme: light)');
   var desktopMq = window.matchMedia('(min-width: 64em)');
 
   /* ---------- 1. Colour mode: Auto / Day / Night ---------- */
-  function syncBodyMode(mode) {
+  function syncBodyMode() {
     if (!document.body) return;
+    var mode = root.dataset.mode || 'dark';
+    root.dataset.variant = 'b';
     document.body.classList.toggle('dark-mode', mode === 'dark');
     document.body.classList.toggle('light-mode', mode === 'light');
     var tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute('content', mode === 'dark' ? '#06080D' : '#F2F1EE');
+    if (tc) tc.setAttribute('content', mode === 'dark' ? '#0D0D10' : '#F4F0E8');
   }
 
   function applyPref(pref) {
@@ -18,7 +20,8 @@
     var mode = pref === 'auto' ? (lightMq.matches ? 'light' : 'dark') : pref;
     root.dataset.pref = pref;
     root.dataset.mode = mode;
-    syncBodyMode(mode);
+    root.dataset.variant = 'b';
+    syncBodyMode();
     document.querySelectorAll('.modes button').forEach(function (b) {
       var active = b.dataset.pref === pref;
       b.classList.toggle('on', active);
@@ -42,12 +45,13 @@
   }
   applyPref(root.dataset.pref || 'auto');
 
-  /* ---------- 2. Star trails: mounted inside Hydejack drawer + subtle page sky ---------- */
+  /* ---------- 2. Astrophotography Star Trails (Sidebar Plate + Seamless Homepage Extension) ---------- */
   var pageCv = document.getElementById('sky');
   var pageCtx = pageCv && pageCv.getContext ? pageCv.getContext('2d') : null;
 
+  var drawerEl = document.getElementById('_drawer');
   var sideBg = document.querySelector('#_sidebar .sidebar-bg');
-  var avatarEl = document.querySelector('#_sidebar .avatar');
+  var stickyEl = document.querySelector('#_sidebar .sidebar-sticky');
   var sideCv = null, sideCtx = null;
   if (sideBg) {
     sideCv = document.createElement('canvas');
@@ -70,16 +74,16 @@
 
   var stars = (function () {
     var r = rng(37), list = [];
-    for (var i = 0; i < 1500; i++) {
-      var mag = Math.pow(r(), 3.4), t = r();
+    for (var i = 0; i < 1650; i++) {
+      var mag = Math.pow(r(), 3.35), t = r();
       list.push({
-        r: 14 + Math.pow(r(), 0.74) * 1800,
+        r: 9 + Math.pow(r(), 0.76) * 2350,
         a0: r() * 6.2832,
-        len: (39 + r() * 2) * D2R,
+        len: (37 + r() * 3.5) * D2R,
         mag: mag,
         col: t < 0.5 ? 0 : t < 0.82 ? 1 : t < 0.95 ? 2 : 3,
-        w: 0.5 + mag * 1.3,
-        head: mag > 0.62
+        w: 0.45 + mag * 1.25,
+        head: mag > 0.63
       });
     }
     return list;
@@ -100,10 +104,11 @@
     return w > 0 && h > 0;
   }
 
-  function renderField(ctx, dpr, W, H, px, py, rot, dark, alphaScale, drawPole) {
+  function renderField(ctx, dpr, W, H, px, py, rot, dark, alphaScale, fallRadius, drawPole) {
+    /* Warm silver-halide darkroom & linen sepia engraving palette */
     var cols = dark
-      ? ['205,220,255', '250,251,255', '255,224,184', '255,198,144']
-      : ['20,24,33', '20,24,33', '46,75,125', '60,52,44'];
+      ? ['232,226,216', '248,244,236', '230,204,170', '214,178,136']
+      : ['38,34,29', '58,52,44', '128,92,56', '82,72,60'];
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -112,20 +117,20 @@
     for (var i = 0; i < stars.length; i++) {
       var s = stars[i];
       if (px - s.r > W || px + s.r < 0 || py - s.r > H || py + s.r < 0) continue;
-      var fall = Math.max(0.14, Math.min(1, 1.3 - s.r / 840));
-      var a = (dark ? 0.055 + s.mag * 0.85 : 0.045 + s.mag * 0.52) * fall * alphaScale;
+      var fall = Math.max(0.16, Math.min(1, 1.32 - s.r / fallRadius));
+      var a = (dark ? 0.052 + s.mag * 0.82 : 0.042 + s.mag * 0.48) * fall * alphaScale;
       if (a < 0.004) continue;
       var c = cols[s.col];
       var a0 = s.a0 + rot, a1 = a0 + s.len;
 
       ctx.strokeStyle = 'rgba(' + c + ',' + a.toFixed(3) + ')';
       ctx.lineWidth = s.w;
-      if (s.r > 40) ctx.setLineDash([s.r * 1.6 * D2R, Math.max(0.7, s.r * 0.12 * D2R)]);
+      if (s.r > 42) ctx.setLineDash([s.r * 1.6 * D2R, Math.max(0.7, s.r * 0.12 * D2R)]);
       else ctx.setLineDash([]);
 
-      if (dark && alphaScale > 0.5 && s.mag > 0.86) {
-        ctx.shadowColor = 'rgba(' + c + ',.55)';
-        ctx.shadowBlur = 6;
+      if (dark && alphaScale > 0.5 && s.mag > 0.87) {
+        ctx.shadowColor = 'rgba(' + c + ',.5)';
+        ctx.shadowBlur = 5;
       }
       ctx.beginPath();
       ctx.arc(px, py, s.r, a0, a1);
@@ -134,9 +139,9 @@
 
       if (s.head) {
         ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(' + c + ',' + Math.min(1, a * 1.25).toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(' + c + ',' + Math.min(1, a * 1.22).toFixed(3) + ')';
         ctx.beginPath();
-        ctx.arc(px + Math.cos(a1) * s.r, py + Math.sin(a1) * s.r, s.w * 0.85, 0, 6.283);
+        ctx.arc(px + Math.cos(a1) * s.r, py + Math.sin(a1) * s.r, s.w * 0.82, 0, 6.283);
         ctx.fill();
       }
     }
@@ -145,13 +150,13 @@
     if (drawPole) {
       ctx.save();
       if (dark) {
-        ctx.shadowColor = 'rgba(220,232,255,.9)';
-        ctx.shadowBlur = 8;
+        ctx.shadowColor = 'rgba(245,232,210,.85)';
+        ctx.shadowBlur = 7;
       }
-      ctx.strokeStyle = dark ? 'rgba(244,248,255,.95)' : 'rgba(20,24,33,.85)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = dark ? 'rgba(248,242,232,.92)' : 'rgba(27,25,22,.78)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(px, py, 6.5, rot + 1.1, rot + 1.1 + 40 * D2R);
+      ctx.arc(px, py, 6.2, rot + 1.1, rot + 1.1 + 38 * D2R);
       ctx.stroke();
       ctx.restore();
     }
@@ -162,19 +167,7 @@
 
   function currentPeekWidth() {
     var rem = parseFloat(getComputedStyle(root).fontSize) || 16;
-    return Math.min(33 * rem, Math.max(20.5 * rem, window.innerWidth * 0.225));
-  }
-
-  function getAvatarPoleY(sh) {
-    if (avatarEl && sideBg) {
-      var ar = avatarEl.getBoundingClientRect();
-      var br = sideBg.getBoundingClientRect();
-      if (ar.height > 20 && br.height > 100) {
-        var cy = (ar.top - br.top) + ar.height * 0.5;
-        if (cy > 60 && cy < sh - 60) return Math.round(cy);
-      }
-    }
-    return Math.round(sh * 0.34);
+    return Math.min(32 * rem, Math.max(20.5 * rem, window.innerWidth * 0.225));
   }
 
   function drawAll(rot) {
@@ -183,47 +176,60 @@
     var vw = window.innerWidth;
     var vh = window.innerHeight;
 
-    /* A. Sidebar / Cover Drawer Canvas: concentric star trails centered around the avatar! */
-    var spy = Math.round(vh * 0.34);
+    var spx = 0, spy = 0, brLeft = 0, brTop = 0;
+
+    /* A. Sidebar / Cover Drawer Astrophotography Plate */
     if (sideCv && sideCtx && sideBg) {
       var sw = Math.max(vw, sideBg.clientWidth || vw);
       var sh = Math.max(vh, sideBg.clientHeight || vh);
-      if (resizeCanvas(sideCv, sideState, sw, sh)) {
-        var spx = Math.round(sw * 0.5);
-        spy = getAvatarPoleY(sh);
-        renderField(sideCtx, sideState.dpr, sw, sh, spx, spy, rot, dark, 0.95, false);
+      var br = sideBg.getBoundingClientRect();
+      brLeft = br.left;
+      brTop = br.top;
 
-        /* Soft radial readability halo behind the sidebar text below the avatar */
+      if (resizeCanvas(sideCv, sideState, sw, sh)) {
+        spx = Math.round(sw * 0.5 + 56);
+        spy = Math.max(115, Math.min(230, Math.round(sh * 0.175)));
+
+        renderField(sideCtx, sideState.dpr, sw, sh, spx, spy, rot, dark, 0.96, 980, true);
+
+        /* Soft radial sanctuary localized behind portrait, name & nav
+           so outer arcs near the right seam remain continuous with the homepage */
+        var fadeStart = Math.round(sh * 0.44);
+        var qx = Math.round(sw * 0.5 - 30);
+        if (stickyEl && br.height > 100) {
+          var sr = stickyEl.getBoundingClientRect();
+          if (sr.height > 40) {
+            var relTop = sr.top - br.top;
+            if (relTop > 120 && relTop < sh - 80) fadeStart = Math.round(relTop - 30);
+            qx = Math.round((sr.left - br.left) + Math.min(130, sr.width * 0.45));
+          }
+        }
+        var qy = Math.min(sh - 110, fadeStart + 185);
         sideCtx.save();
         sideCtx.globalCompositeOperation = 'destination-out';
-        var tg = sideCtx.createRadialGradient(spx, spy + 145, 10, spx, spy + 145, 220);
-        tg.addColorStop(0, 'rgba(0,0,0,.68)');
-        tg.addColorStop(0.65, 'rgba(0,0,0,.35)');
-        tg.addColorStop(1, 'rgba(0,0,0,0)');
-        sideCtx.fillStyle = tg;
-        sideCtx.fillRect(spx - 240, spy + 20, 480, 320);
+        var qg = sideCtx.createRadialGradient(qx, qy, 30, qx, qy, 265);
+        qg.addColorStop(0, 'rgba(0,0,0,.92)');
+        qg.addColorStop(0.58, 'rgba(0,0,0,.74)');
+        qg.addColorStop(0.85, 'rgba(0,0,0,.28)');
+        qg.addColorStop(1, 'rgba(0,0,0,0)');
+        sideCtx.fillStyle = qg;
+        sideCtx.fillRect(qx - 280, qy - 280, 560, 560);
         sideCtx.restore();
 
-        /* Ambient celestial glow inside sidebar / cover drawer */
+        /* Warm darkroom / linen ambient glow behind sidebar trails */
         sideCtx.save();
         sideCtx.globalCompositeOperation = 'destination-over';
         if (dark) {
           var sg = sideCtx.createRadialGradient(spx, spy, 0, spx, spy, 980);
-          sg.addColorStop(0, 'rgba(42,66,118,.24)');
-          sg.addColorStop(0.45, 'rgba(24,38,72,.08)');
-          sg.addColorStop(1, 'rgba(24,38,72,0)');
+          sg.addColorStop(0, 'rgba(116,92,66,.18)');
+          sg.addColorStop(0.48, 'rgba(56,44,34,.06)');
+          sg.addColorStop(1, 'rgba(48,38,30,0)');
           sideCtx.fillStyle = sg;
-          sideCtx.fillRect(0, 0, sw, sh);
-
-          var hg = sideCtx.createRadialGradient(spx, sh + 140, 0, spx, sh + 140, 680);
-          hg.addColorStop(0, 'rgba(156,114,72,.09)');
-          hg.addColorStop(1, 'rgba(156,114,72,0)');
-          sideCtx.fillStyle = hg;
           sideCtx.fillRect(0, 0, sw, sh);
         } else {
           var lg = sideCtx.createRadialGradient(spx, spy, 0, spx, spy, 880);
-          lg.addColorStop(0, 'rgba(46,75,125,.055)');
-          lg.addColorStop(1, 'rgba(46,75,125,0)');
+          lg.addColorStop(0, 'rgba(139,97,56,.055)');
+          lg.addColorStop(1, 'rgba(0,0,0,0)');
           sideCtx.fillStyle = lg;
           sideCtx.fillRect(0, 0, sw, sh);
         }
@@ -231,40 +237,93 @@
       }
     }
 
-    /* B. Main Reading Column Ambient Sky Canvas */
+    /* B. Seamless Homepage Extension Canvas (#sky):
+       Continues the exact colinear star-trail arcs across the 1px sidebar seam onto the homepage */
     if (pageCv && pageCtx) {
       var pw = vw;
-      var ph = mobile ? 340 : vh;
+      var ph = mobile ? 330 : vh;
       if (resizeCanvas(pageCv, pageState, pw, ph)) {
         if (mobile) {
-          var mpx = Math.round(pw * 0.78), mpy = 96;
-          renderField(pageCtx, pageState.dpr, pw, ph, mpx, mpy, rot, dark, 0.9, true);
+          var mpx = Math.round(pw * 0.8), mpy = 92;
+          renderField(pageCtx, pageState.dpr, pw, ph, mpx, mpy, rot, dark, 0.88, 900, true);
           pageCtx.save();
           pageCtx.globalCompositeOperation = 'destination-out';
-          var mv = pageCtx.createLinearGradient(0, 125, 0, ph);
+          var mv = pageCtx.createLinearGradient(0, 110, 0, ph);
           mv.addColorStop(0, 'rgba(0,0,0,0)');
-          mv.addColorStop(0.65, 'rgba(0,0,0,.78)');
+          mv.addColorStop(0.62, 'rgba(0,0,0,.82)');
           mv.addColorStop(1, 'rgba(0,0,0,1)');
           pageCtx.fillStyle = mv;
-          pageCtx.fillRect(0, 125, pw, ph - 125);
+          pageCtx.fillRect(0, 110, pw, ph - 110);
           pageCtx.restore();
         } else {
-          /* Subtle outer arcs continuing seamlessly from the sidebar's avatar pole across the page */
           var peek = currentPeekWidth();
-          var dpx = Math.round(peek * 0.5);
-          renderField(pageCtx, pageState.dpr, pw, ph, dpx, spy, rot, dark, 0.13, false);
+          var pvx = (sideBg && brLeft !== 0) ? (brLeft + spx) : (peek * 0.5 + 56);
+          var pvy = (sideBg && spy > 0) ? (brTop + spy) : Math.round(vh * 0.175);
+
+          renderField(pageCtx, pageState.dpr, pw, ph, pvx, pvy, rot, dark, dark ? 0.68 : 0.62, 1850, false);
+
+          var colEl = document.querySelector('.tr-home-page') || document.querySelector('#_main article.page');
+          var cLeft = peek + 140, cRight = pw - 140;
+          if (colEl) {
+            var cr = colEl.getBoundingClientRect();
+            if (cr.width > 200) {
+              cLeft = cr.left;
+              cRight = cr.right;
+            }
+          }
+
+          pageCtx.save();
+          pageCtx.globalCompositeOperation = 'destination-out';
+
+          var seamGrad = pageCtx.createLinearGradient(peek, 0, cLeft + 80, 0);
+          seamGrad.addColorStop(0, 'rgba(0,0,0,0.22)');
+          seamGrad.addColorStop(0.55, 'rgba(0,0,0,0.52)');
+          seamGrad.addColorStop(1, 'rgba(0,0,0,0.82)');
+          pageCtx.fillStyle = seamGrad;
+          pageCtx.fillRect(peek, 0, Math.max(0, (cLeft + 80) - peek), ph);
+
+          var colGrad = pageCtx.createLinearGradient(cLeft + 80, 0, pw, 0);
+          var rightStop = Math.min(0.92, Math.max(0.55, (cRight - (cLeft + 80)) / Math.max(1, pw - (cLeft + 80))));
+          colGrad.addColorStop(0, 'rgba(0,0,0,0.84)');
+          colGrad.addColorStop(rightStop * 0.85, 'rgba(0,0,0,0.86)');
+          colGrad.addColorStop(rightStop, 'rgba(0,0,0,0.72)');
+          colGrad.addColorStop(1, 'rgba(0,0,0,0.56)');
+          pageCtx.fillStyle = colGrad;
+          pageCtx.fillRect(cLeft + 80, 0, Math.max(0, pw - (cLeft + 80)), ph);
+          pageCtx.restore();
+
+          pageCtx.save();
+          pageCtx.globalCompositeOperation = 'destination-over';
+          if (dark) {
+            var spill = pageCtx.createRadialGradient(pvx, pvy, 60, pvx, pvy, 1180);
+            spill.addColorStop(0, 'rgba(116,92,66,.12)');
+            spill.addColorStop(0.5, 'rgba(62,48,36,.04)');
+            spill.addColorStop(1, 'rgba(0,0,0,0)');
+            pageCtx.fillStyle = spill;
+            pageCtx.fillRect(0, 0, pw, ph);
+          } else {
+            var daySpill = pageCtx.createRadialGradient(pvx, pvy, 60, pvx, pvy, 1050);
+            daySpill.addColorStop(0, 'rgba(139,97,56,.04)');
+            daySpill.addColorStop(1, 'rgba(0,0,0,0)');
+            pageCtx.fillStyle = daySpill;
+            pageCtx.fillRect(0, 0, pw, ph);
+          }
+          pageCtx.restore();
         }
       }
     }
   }
 
   function rotNow() {
-    return still ? 0 : (performance.now() / 1000) * (6.2832 / 1800);
+    if (still) return 0;
+    var timeRot = (performance.now() / 1000) * (6.2832 / 1800);
+    var scrollRot = (window.scrollY || 0) * 0.00018;
+    return timeRot + scrollRot;
   }
 
   var last = 0;
   function loop(now) {
-    if (!still && !document.hidden && now - last > 100) {
+    if (!still && !document.hidden && now - last > 90) {
       drawAll(rotNow());
       last = now;
     }
@@ -275,6 +334,17 @@
     attributeFilter: ['data-mode']
   });
   window.addEventListener('resize', function () { drawAll(rotNow()); });
+  window.addEventListener('scroll', function () {
+    if (!still) requestAnimationFrame(function () { drawAll(rotNow()); });
+  }, { passive: true });
+  if (drawerEl) {
+    drawerEl.addEventListener('hy-drawer-move', function () {
+      requestAnimationFrame(function () { drawAll(rotNow()); });
+    });
+    drawerEl.addEventListener('hy-drawer-transitioned', function () {
+      drawAll(rotNow());
+    });
+  }
   drawAll(rotNow());
   if (!still) requestAnimationFrame(loop);
   requestAnimationFrame(function () {
@@ -374,9 +444,8 @@
   }
 
   function initPage() {
-    syncBodyMode(root.dataset.mode || 'dark');
+    syncBodyMode();
 
-    /* News scrollable timeline rail */
     var list = document.querySelector('.news-wrap .news-list');
     if (list && list !== activeList) {
       activeList = list;
@@ -386,7 +455,6 @@
     }
     updateRail();
 
-    /* Scroll reveal: immediately reveal above-the-fold items so push-state transitions never flash blank */
     if (revealObserver) {
       revealObserver.disconnect();
       revealObserver = null;

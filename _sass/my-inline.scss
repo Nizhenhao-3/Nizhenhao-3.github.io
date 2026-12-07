@@ -1,10 +1,10 @@
-// Critical first-paint theme tokens (inlined in production builds to prevent flash)
+// Critical first-paint theme tokens
 :root,
 html {
   --f-display: 'Instrument Serif', Georgia, serif;
   --f-body: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
   --f-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --side-outer: clamp(20.5rem, 22.5vw, 33rem);
+  --side-outer: clamp(20.5rem, 22.5vw, 32rem);
   --sidebar-width: 21rem;
   --root-font-size: 15.5px;
   --root-font-size-medium: 16px;
@@ -13,21 +13,21 @@ html {
 
 html,
 html[data-mode="dark"] {
-  --bg: #06080D;
-  --side-bg: #05070B;
-  --ink: #ECEFF3;
-  --ink-2: #A9B1BC;
-  --muted: #67707C;
-  --rule: rgba(236, 239, 243, 0.08);
+  --bg: #0D0D10;
+  --side-bg: #08080A;
+  --ink: #F1EDE5;
+  --ink-2: #B4AEA4;
+  --muted: #767067;
+  --rule: rgba(241, 237, 229, 0.085);
 }
 
 html[data-mode="light"] {
-  --bg: #F2F1EE;
-  --side-bg: #EAE9E4;
-  --ink: #141821;
-  --ink-2: #434955;
-  --muted: #848A94;
-  --rule: #DCDCD6;
+  --bg: #F4F0E8;
+  --side-bg: #E7E1D5;
+  --ink: #1B1916;
+  --ink-2: #4E4840;
+  --muted: #857D73;
+  --rule: rgba(27, 25, 22, 0.095);
 }
 
 body {

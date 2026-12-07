@@ -2,18 +2,19 @@
   (function () {
     var r = document.documentElement;
     var q = new URLSearchParams(location.search);
-    var stored = null;
-    try { stored = localStorage.getItem('tr-mode'); } catch (e) {}
-    var pref = q.get('mode') || stored || 'auto';
+    var storedMode = null;
+    try { storedMode = localStorage.getItem('tr-mode'); } catch (e) {}
+    var pref = q.get('mode') || storedMode || 'auto';
     if (pref !== 'auto' && pref !== 'light' && pref !== 'dark') pref = 'auto';
     var mode = pref === 'auto'
       ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
       : pref;
     r.dataset.pref = pref;
     r.dataset.mode = mode;
+    r.dataset.variant = 'b';
     if (q.get('shot')) r.dataset.shot = '1';
     var tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute('content', mode === 'dark' ? '#06080D' : '#F2F1EE');
+    if (tc) tc.setAttribute('content', mode === 'dark' ? '#0D0D10' : '#F4F0E8');
   })();
 </script>
 
@@ -27,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
 
-<!-- cache-busted theme stylesheet so updates apply immediately on deploy -->
+<!-- cache-busted theme stylesheet -->
 <link rel="stylesheet" href="{{ '/assets/css/hydejack-9.2.1.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 
 <link rel="dns-prefetch" href="https://assets.gumroad.com">

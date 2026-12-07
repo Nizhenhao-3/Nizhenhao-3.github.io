@@ -102,12 +102,12 @@ theme: jekyll-theme-hydejack
 
 # Sidebar image and theme color of the site.
 accent_image: /assets/img/b2.jpg
-accent_color: rgb(58,90,140)
+accent_color: rgb(139,97,56)
 
 # This is used for the `theme-color` meta tag,
 # which changes the background color of the browser UI in certain browsers.
 # Defaults to `accent_color`.
-theme_color: rgb(6,8,13)
+theme_color: rgb(13,13,16)
 
 # IMPORTANT:
 # As of Hydejack 9.2, Google Fonts are turned off by default due to a stronger focus on privacy.
