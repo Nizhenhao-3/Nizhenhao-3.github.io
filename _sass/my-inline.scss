@@ -4,12 +4,11 @@ html {
   --f-display: 'Instrument Serif', Georgia, serif;
   --f-body: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
   --f-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --side-w: 22rem;
-  --sidebar-width: 22rem;
-  --root-font-size: 16px;
+  --side-outer: clamp(20.5rem, 22.5vw, 33rem);
+  --sidebar-width: 21rem;
+  --root-font-size: 15.5px;
   --root-font-size-medium: 16px;
-  --root-font-size-large: 16px;
-  font-size: 16px !important;
+  --root-font-size-large: 16.5px;
 }
 
 html,
@@ -19,16 +18,16 @@ html[data-mode="dark"] {
   --ink: #ECEFF3;
   --ink-2: #A9B1BC;
   --muted: #67707C;
-  --rule: rgba(236, 239, 243, 0.075);
+  --rule: rgba(236, 239, 243, 0.08);
 }
 
 html[data-mode="light"] {
   --bg: #F2F1EE;
-  --side-bg: #EEEDE9;
+  --side-bg: #EAE9E4;
   --ink: #141821;
   --ink-2: #434955;
-  --muted: #8A8F98;
-  --rule: #DCDCD8;
+  --muted: #848A94;
+  --rule: #DCDCD6;
 }
 
 body {
@@ -41,5 +40,6 @@ body::before {
 }
 
 .sidebar-bg {
+  background-color: var(--side-bg) !important;
   background-image: none !important;
 }

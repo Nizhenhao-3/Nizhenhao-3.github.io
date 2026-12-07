@@ -5,7 +5,7 @@
   <button type="button" data-pref="auto">Auto</button><button type="button" data-pref="light">Day</button><button type="button" data-pref="dark">Night</button>
 </div>
 
-<script src="{{ '/assets/js/star-trails.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/star-trails.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 
 <!--
 Code for integrating CloudFlare's email protection with Hydejack's single page app loading.
