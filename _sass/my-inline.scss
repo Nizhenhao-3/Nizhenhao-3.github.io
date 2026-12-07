@@ -1,4 +1,45 @@
-// You can add CSS rules here that will be inlined into each document.
-// .sidebar a {
-//   text-shadow: rgba(0, 0, 0, 0.25) 0.1rem 0.1rem 0.15rem;
-// }
+// Critical first-paint theme tokens (inlined in production builds to prevent flash)
+:root,
+html {
+  --f-display: 'Instrument Serif', Georgia, serif;
+  --f-body: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --f-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --side-w: 22rem;
+  --sidebar-width: 22rem;
+  --root-font-size: 16px;
+  --root-font-size-medium: 16px;
+  --root-font-size-large: 16px;
+  font-size: 16px !important;
+}
+
+html,
+html[data-mode="dark"] {
+  --bg: #06080D;
+  --side-bg: #05070B;
+  --ink: #ECEFF3;
+  --ink-2: #A9B1BC;
+  --muted: #67707C;
+  --rule: rgba(236, 239, 243, 0.075);
+}
+
+html[data-mode="light"] {
+  --bg: #F2F1EE;
+  --side-bg: #EEEDE9;
+  --ink: #141821;
+  --ink-2: #434955;
+  --muted: #8A8F98;
+  --rule: #DCDCD8;
+}
+
+body {
+  background-color: var(--bg) !important;
+  color: var(--ink) !important;
+}
+
+body::before {
+  display: none !important;
+}
+
+.sidebar-bg {
+  background-image: none !important;
+}

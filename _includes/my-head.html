@@ -1,21 +1,39 @@
-<!-- Add HTML tags here to be included in the head. You can delete the below: -->
-
+<script>
+  (function () {
+    var r = document.documentElement;
+    var q = new URLSearchParams(location.search);
+    var stored = null;
+    try { stored = localStorage.getItem('tr-mode'); } catch (e) {}
+    var pref = q.get('mode') || stored || 'auto';
+    if (pref !== 'auto' && pref !== 'light' && pref !== 'dark') pref = 'auto';
+    var mode = pref === 'auto'
+      ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+      : pref;
+    r.dataset.pref = pref;
+    r.dataset.mode = mode;
+    if (q.get('shot')) r.dataset.shot = '1';
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute('content', mode === 'dark' ? '#06080D' : '#F2F1EE');
+  })();
+</script>
 
 <!-- favicon -->
 <link rel="shortcut icon" href="{{ '/assets/favicon/favicon.ico' | relative_url }}">
-<link rel="apple-touch-icon" href="{{ 'assets/favicon/apple-touch-icon.png' | relative_url }}">
+<link rel="apple-touch-icon" href="{{ '/assets/favicon/apple-touch-icon.png' | relative_url }}">
 <link rel="manifest" href="{{ '/assets/favicon/site.webmanifest' | relative_url }}">
 
+<!-- typography: Instrument Serif, Inter, Geist Mono -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
 
 <link rel="dns-prefetch" href="https://assets.gumroad.com">
 <script type="module">
   const loadJS = x => new Promise(r => window.loadJS(x).addEventListener('load', r));
 
   let p1, p2, io1, io2, embedCreated, overlayCreated;
-  document.querySelector('hy-push-state').addEventListener('load', () => {
+  const ps = document.querySelector('hy-push-state');
+  if (ps) ps.addEventListener('load', () => {
     io1 ||= new IntersectionObserver(async (entries) => {
       if (entries.some(x => x.isIntersecting)) {
         p1 = p1 || loadJS('https://gumroad.com/js/gumroad-embed.js');

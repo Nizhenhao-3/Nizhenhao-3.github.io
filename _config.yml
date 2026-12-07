@@ -28,7 +28,7 @@ description: >
   Personal website of Zhenhao Ni
 
 # A shorter description for the sidebar.
-tagline: 
+tagline: Humanoid robotics & robot learning
 # When I consider the short duration of my life, swallowed up in the eternity before and after… I am frightened, and astonished to see myself here rather than there.
 
 # A list of keywords for your blog
@@ -59,6 +59,8 @@ author:
 menu:
   - title: About
     url: /
+  - title: News
+    url: /#news
   - title: Publications
     url: /#publications
   - title: Blog
@@ -100,12 +102,12 @@ theme: jekyll-theme-hydejack
 
 # Sidebar image and theme color of the site.
 accent_image: /assets/img/b2.jpg
-accent_color: rgb(44,62,80)
+accent_color: rgb(58,90,140)
 
 # This is used for the `theme-color` meta tag,
 # which changes the background color of the browser UI in certain browsers.
 # Defaults to `accent_color`.
-theme_color: rgb(22,33,49)
+theme_color: rgb(6,8,13)
 
 # IMPORTANT:
 # As of Hydejack 9.2, Google Fonts are turned off by default due to a stronger focus on privacy.
@@ -195,7 +197,7 @@ hydejack:
   project_addons: [about, newsletter, other, comments]
 
   # Set to `true` if you don't want to show an icon indicating external links
-  no_mark_external: false
+  no_mark_external: true
 
   # Set to `true` if third party plugins fail to work with dynamically loaded pages
   no_push_state: false
@@ -211,7 +213,7 @@ hydejack:
   # Set to true to disable the built-in search functionality.
   # Note that search is disabled during local use to save on build time.
   # Run Jekyll with the `JEKYLL_ENV` environment variable set to `production` to enable.
-  no_search: false
+  no_search: true
 
   # Set to `true` if you do not want parts of the css inlined in <head/>
   # This will increase site build speed dramatically!
@@ -276,7 +278,7 @@ hydejack:
     dynamic: true
 
     # Set to `true` to allow visitors to switch between light and dark mode.
-    icon: true
+    icon: false
 
   # ⚡️ DANGER ZONE ⚡️
   # ----------------

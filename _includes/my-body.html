@@ -1,93 +1,54 @@
+<canvas id="sky" class="sky" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="modes" role="radiogroup" aria-label="Colour mode">
+  <button type="button" data-pref="auto">Auto</button><button type="button" data-pref="light">Day</button><button type="button" data-pref="dark">Night</button>
+</div>
+
+<script src="{{ '/assets/js/star-trails.js' | relative_url }}"></script>
+
 <!--
 Code for integrating CloudFlare's email protection with Hydejack's single page app loading.
 -->
 <script>
-  document.getElementById('_pushState').addEventListener('hy-push-state-after', function (e) {
-    function e(e){
-      (console.error?console.error:console.log).call(console,e)
-    }
-
-    function t(e){
-      return l.innerHTML='<a href="'+e.replace(/"/g,"&quot;")+'"></a>',l.childNodes[0].getAttribute("href")
-    }
-
-    function r(e,t){
-      var r=e.substr(t,2);return parseInt(r,16)
-    }
-
-    function n(e,n){
-      for(var o="",c=r(e,n),a=n+2;a<e.length;a+=2){
-        var l=r(e,a)^c;
-        o+=String.fromCharCode(l)
+  (function () {
+    var ps = document.getElementById('_pushState');
+    if (!ps) return;
+    ps.addEventListener('hy-push-state-after', function () {
+      function logErr(err) {
+        (console.error ? console.error : console.log).call(console, err);
       }
-      return t(o)
-    }
-
-    var o="/cdn-cgi/l/email-protection#",
-        c=".__cf_email__",
-        a="data-cfemail",
-        l=document.createElement("div");
-
-    !function(){
-      for(var t=document.getElementsByTagName("a"),r=0;r<t.length;r++)
-        try{
-          var c=t[r],a=c.href.indexOf(o);
-          a>-1&&(c.href="mailto:"+n(c.href,a+o.length))
-        }catch(t){
-          e(t)
+      function decodeHref(s) {
+        l.innerHTML = '<a href="' + s.replace(/"/g, '&quot;') + '"></a>';
+        return l.childNodes[0].getAttribute('href');
+      }
+      function hexAt(s, idx) {
+        return parseInt(s.substr(idx, 2), 16);
+      }
+      function decrypt(s, start) {
+        var out = '', key = hexAt(s, start);
+        for (var i = start + 2; i < s.length; i += 2) {
+          out += String.fromCharCode(hexAt(s, i) ^ key);
         }
-    }(),
-    function(){
-      for(var t=document.querySelectorAll(c),r=0;r<t.length;r++)
-        try{
-          var o=t[r],l=n(o.getAttribute(a),0),i=document.createTextNode(l);
-          o.parentNode.replaceChild(i,o)
-        }catch(t){
-          e(t)
-        }
-    }()
-  });
+        return decodeHref(out);
+      }
+      var prefix = '/cdn-cgi/l/email-protection#',
+          sel = '.__cf_email__',
+          attr = 'data-cfemail',
+          l = document.createElement('div');
+
+      for (var links = document.getElementsByTagName('a'), i = 0; i < links.length; i++) {
+        try {
+          var a = links[i], idx = a.href.indexOf(prefix);
+          if (idx > -1) a.href = 'mailto:' + decrypt(a.href, idx + prefix.length);
+        } catch (err) { logErr(err); }
+      }
+      for (var nodes = document.querySelectorAll(sel), j = 0; j < nodes.length; j++) {
+        try {
+          var el = nodes[j], txt = document.createTextNode(decrypt(el.getAttribute(attr), 0));
+          el.parentNode.replaceChild(txt, el);
+        } catch (err) { logErr(err); }
+      }
+    });
+  })();
 </script>
-
-{% comment %}
-<!--
-Example code for using Matamo as alternative analytics solution.
--->
-{% if site.matomo_analytics %}
-<script>
-  var _paq = _paq || [];
-
-  /*{% if site.matomo_analytics.no_cookies %}*/
-  _paq.push(['disableCookies']);
-  /*{% endif %}*/
-
-  _paq.push(['trackPageView']);
-  _paq.push(['enableLinkTracking']);
-  _paq.push(['setTrackerUrl', u+'piwik.php']);
-  _paq.push(['setSiteId', '{{site.matomo_analytics.site_id}}']);
-
-  var pushStateEl = document.getElementById('_pushState');
-  var timeStartLoadPage, referer, timeItTookToLoadPage;
-
-  pushStateEl.addEventListener('hy-push-state-start', function() {
-    timeStartLoadPage = new Date().getTime();
-    referer = window.location.toString();
-  });
-
-  pushStateEl.addEventListener('hy-push-state-ready', function() {
-    timeItTookToLoadPage = new Date().getTime() - timeStartLoadPage;
-  });
-
-  pushStateEl.addEventListener('hy-push-state-after', function() {
-    _paq.push(['setReferrerUrl', referer]);
-    _paq.push(['setCustomUrl', window.location.toString()]);
-    _paq.push(['setDocumentTitle', document.title]);
-    _paq.push(['deleteCustomVariables', 'page']);
-    _paq.push(['setGenerationTimeMs', timeItTookToLoadPage]);
-    _paq.push(['trackPageView']);
-  });
-
-  window.loadJSDeferred('{{site.matomo_analytics.root}}piwik.js');
-</script>
-{% endif %}
-{% endcomment %}
