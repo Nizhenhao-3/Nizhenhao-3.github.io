@@ -1,11 +1,10 @@
-// Critical first-paint theme tokens
+// First-paint tokens (inlined by Hydejack) so the page never flashes the old theme
 :root,
 html {
   --f-display: 'Instrument Serif', Georgia, serif;
   --f-body: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
   --f-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --side-outer: clamp(20.5rem, 22.5vw, 32rem);
-  --sidebar-width: 21rem;
+  --side-outer: clamp(20rem, 22vw, 26rem);
   --root-font-size: 15.5px;
   --root-font-size-medium: 16px;
   --root-font-size-large: 16.5px;
@@ -13,21 +12,21 @@ html {
 
 html,
 html[data-mode="dark"] {
-  --bg: #0D0D10;
-  --side-bg: #08080A;
-  --ink: #F1EDE5;
-  --ink-2: #B4AEA4;
-  --muted: #767067;
-  --rule: rgba(241, 237, 229, 0.085);
+  --bg: #0E0E10;
+  --side-bg: #09090B;
+  --ink: #EEEAE2;
+  --ink-2: #B8B2A8;
+  --muted: #8E877D;
+  --rule: rgba(238, 234, 226, 0.1);
 }
 
 html[data-mode="light"] {
-  --bg: #F4F0E8;
-  --side-bg: #E7E1D5;
-  --ink: #1B1916;
-  --ink-2: #4E4840;
-  --muted: #857D73;
-  --rule: rgba(27, 25, 22, 0.095);
+  --bg: #F5F2EC;
+  --side-bg: #ECE7DE;
+  --ink: #1A1815;
+  --ink-2: #4A453E;
+  --muted: #6E675E;
+  --rule: rgba(26, 24, 21, 0.12);
 }
 
 body {

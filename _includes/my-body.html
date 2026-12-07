@@ -1,9 +1,16 @@
-<canvas id="sky" class="sky" aria-hidden="true"></canvas>
 <div class="grain" aria-hidden="true"></div>
 
 <div class="modes" role="radiogroup" aria-label="Colour mode">
   <button type="button" data-pref="auto">Auto</button><button type="button" data-pref="light">Day</button><button type="button" data-pref="dark">Night</button>
 </div>
+
+{% if site.preview_switch %}
+<div class="layouts" role="radiogroup" aria-label="Publication layout preview">
+  <span>预览布局</span>
+  <button type="button" data-layout="spread">A · 左图右文</button>
+  <button type="button" data-layout="grid">B · 双栏</button>
+</div>
+{% endif %}
 
 <script src="{{ '/assets/js/star-trails.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 
