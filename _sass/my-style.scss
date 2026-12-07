@@ -1,7 +1,7 @@
 /* =====================================================================
    Zhenhao Ni — Quiet Editorial
-   One accent, hairlines instead of boxes, star trails confined to the
-   sidebar plate. Built on top of Hydejack 9.
+   One accent, hairlines instead of boxes, one continuous star-trail sky
+   that turns as you scroll. Built on top of Hydejack 9.
    ===================================================================== */
 
 /* ---------- 1. Tokens ---------- */
@@ -43,6 +43,8 @@ html[data-mode="dark"] {
   --frame-line: rgba(238, 234, 226, 0.08);
   --sel: rgba(214, 195, 165, 0.24);
   --img-filter: saturate(0.74) contrast(1.04) brightness(0.88);
+  --sky-glow: rgba(122, 98, 72, 0.13);
+  --veil: color-mix(in srgb, var(--bg) 80%, transparent);
 }
 
 /* Day — linen paper */
@@ -61,6 +63,8 @@ html[data-mode="light"] {
   --frame-line: rgba(26, 24, 21, 0.1);
   --sel: rgba(138, 95, 53, 0.16);
   --img-filter: saturate(0.8) contrast(1.02) sepia(0.06);
+  --sky-glow: rgba(138, 95, 53, 0.06);
+  --veil: color-mix(in srgb, var(--bg) 82%, transparent);
 }
 
 /* Map onto Hydejack's own variables so /blog/ and posts follow along */
@@ -320,38 +324,74 @@ hy-push-state {
 #_sidebar .sidebar-bg {
   background-color: var(--side-bg) !important;
   background-image: none !important;
-  border-right: 1px solid var(--rule);
+  border-right: 1px solid var(--rule-soft);
   overflow: hidden;
-  transition: background-color 0.5s ease, border-color 0.5s ease;
+  transition: background-color 0.35s ease;
 
   &::after { display: none; }
 }
 
-/* Trail canvas is drawn once; the slow sky rotation is pure CSS */
-.trail-field {
+/* At rest on desktop the sidebar is a tinted pane over the one shared sky.
+   It turns solid (with its own copy of the sky) only while the drawer
+   moves or covers the page, so content never shows through. */
+@media screen and (min-width: 64em) {
+  html:not(.tr-solid) #_sidebar .sidebar-bg {
+    background-color: color-mix(in srgb, var(--side-bg) 40%, transparent) !important;
+  }
+
+  html:not(.tr-solid) .trail-plate {
+    visibility: hidden;
+  }
+}
+
+.trail-plate {
   position: absolute;
+  left: 0;
+  top: 0;
   pointer-events: none;
-  will-change: transform;
-  animation: tr-spin 2400s linear infinite;
+}
+
+/* Calms the lower half of the sidebar where the portrait and nav sit */
+.trail-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, transparent 0%, transparent 30%, color-mix(in srgb, var(--side-bg) 62%, transparent) 54%, color-mix(in srgb, var(--side-bg) 88%, transparent) 80%);
+}
+
+/* The shared sky behind the whole page */
+.sky-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--pole-x, 15%) var(--pole-y, 15%), var(--sky-glow), transparent 58%);
 
   canvas {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;
   }
 }
 
-/* Calms the lower half of the plate where the portrait and nav sit */
-.trail-veil {
+/* Quiets the sky behind the reading column; margins and gutter stay open */
+.sky-veil {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(to bottom, transparent 0%, transparent 26%, color-mix(in srgb, var(--side-bg) 70%, transparent) 50%, var(--side-bg) 76%);
+  background: linear-gradient(90deg,
+    transparent calc(var(--col-l, 40vw) - 170px),
+    var(--veil) calc(var(--col-l, 40vw) + 20px),
+    var(--veil) calc(var(--col-r, 88vw) - 20px),
+    transparent calc(var(--col-r, 88vw) + 170px));
 }
 
-@keyframes tr-spin {
-  to { transform: rotate(360deg); }
+@media screen and (max-width: 63.99em) {
+  .sky-veil {
+    background: linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--bg) 35%, transparent) 60px, var(--veil) 170px);
+  }
 }
 
 #_sidebar.sidebar {
@@ -1214,7 +1254,6 @@ html[data-shot] #news .news-list li {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trail-field,
   .tr-home .pulse::after {
     animation: none;
   }

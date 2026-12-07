@@ -1,9 +1,12 @@
-/* Zhenhao Ni — colour mode, sidebar star-trail plate, news rail, scroll-spy.
-   The trail field is rendered once per size/mode; rotation is a CSS animation. */
+/* Zhenhao Ni — colour mode, one continuous star-trail sky, news rail, scroll-spy.
+   The sky is a single field shared by the page and the sidebar. It turns as
+   you scroll (with a little inertia) and drifts very slowly when idle. */
 (function () {
   var root = document.documentElement;
   var lightMq = window.matchMedia('(prefers-color-scheme: light)');
+  var desktopMq = window.matchMedia('(min-width: 64em)');
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var still = reduceMotion || !!root.dataset.shot;
 
   /* ---------- Colour mode ---------- */
   function syncBody() {
@@ -54,126 +57,238 @@
   });
   applyLayout(root.dataset.layout);
 
-  /* ---------- Sidebar star-trail plate ---------- */
-  var sideBg = document.querySelector('#_sidebar .sidebar-bg');
-  var field = null, canvas = null, ctx = null;
+  /* ---------- The sky ---------- */
+  var TAU = Math.PI * 2;
   var D2R = Math.PI / 180;
+  var EXPOSURE = 34 * D2R;          /* every star sweeps the same angle: one long exposure */
+  var SCROLL_TURN = 0.00024;        /* radians of sky rotation per pixel scrolled */
+  var IDLE_TURN = TAU / 2400;       /* radians per second when nobody is scrolling */
 
-  /* One exposure: every star sweeps the same angle, so arcs read as a single
-     clean photograph. Most stars are faint; only a handful carry the image. */
-  var EXPOSURE = 32 * D2R;
+  /* warm white · pale blue-white · faint amber */
+  var COLS = {
+    dark: ['238,232,222', '212,222,240', '230,198,158'],
+    light: ['42,38,33', '50,58,72', '120,86,50']
+  };
+
   var stars = (function () {
-    var seed = 41;
+    var seed = 43;
     function r() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
     var list = [];
     for (var i = 0; i < 1150; i++) {
-      var mag = Math.pow(r(), 4.2), t = r();
+      var mag = Math.pow(r(), 4), t = r();
+      /* ~40% of stars sit close to the pole so the centre reads as tight rings */
+      var inner = r() < 0.4;
       list.push({
-        u: Math.pow(r(), 0.62),          /* radius as a fraction of the field */
-        a0: r() * Math.PI * 2,
-        len: EXPOSURE * (0.97 + r() * 0.06),
+        u: inner ? 0.015 + Math.pow(r(), 1.25) * 0.34 : Math.pow(r(), 0.62),
+        a0: r() * TAU,
+        len: EXPOSURE * (0.96 + r() * 0.08),
         mag: mag,
-        col: t < 0.72 ? 0 : t < 0.92 ? 1 : 2,
-        w: 0.35 + mag * 0.95
+        col: t < 0.7 ? 0 : t < 0.9 ? 1 : 2,
+        w: 0.4 + mag * 0.95
       });
     }
+    /* faint first, bright on top */
+    list.sort(function (a, b) { return a.mag - b.mag; });
     return list;
   })();
 
+  var skyCv = document.getElementById('sky');
+  var skyCtx = skyCv && skyCv.getContext ? skyCv.getContext('2d') : null;
+  var sideBg = document.querySelector('#_sidebar .sidebar-bg');
+  var drawer = document.getElementById('_drawer');
+  var plateCv = null, plateCtx = null;
+
   if (sideBg) {
-    field = document.createElement('div');
-    field.className = 'trail-field';
-    canvas = document.createElement('canvas');
-    field.appendChild(canvas);
+    plateCv = document.createElement('canvas');
+    plateCv.className = 'trail-plate';
+    plateCv.setAttribute('aria-hidden', 'true');
     var veil = document.createElement('div');
     veil.className = 'trail-veil';
-    sideBg.appendChild(field);
+    sideBg.appendChild(plateCv);
     sideBg.appendChild(veil);
-    ctx = canvas.getContext('2d');
+    plateCtx = plateCv.getContext('2d');
   }
 
-  var drawn = { w: 0, h: 0, mode: '' };
+  var view = { w: 0, h: 0, dpr: 1 };
+  var plate = { w: 0, h: 0, dpr: 1 };
+  var P = { x: 0, y: 0, R: 1000 };
+  var prepped = { key: '' };
+  var drawerMoving = false;
+  var dirty = true;
 
-  function drawPlate(force) {
-    if (!ctx) return;
-    var w = sideBg.clientWidth, h = sideBg.clientHeight;
-    var mode = root.dataset.mode || 'dark';
-    if (!force && w === drawn.w && h === drawn.h && mode === drawn.mode) return;
-    if (w < 10 || h < 10) return;
-    drawn = { w: w, h: h, mode: mode };
+  function fit(cv, st, w, h) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = Math.max(1, Math.round(w));
+    h = Math.max(1, Math.round(h));
+    if (st.w !== w || st.h !== h || st.dpr !== dpr) {
+      st.w = w; st.h = h; st.dpr = dpr;
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+      cv.style.width = w + 'px';
+      cv.style.height = h + 'px';
+    }
+  }
 
-    /* Pole sits near the top-right of the plate, so arcs sweep across it
-       instead of forming a target around the centre */
-    var px = w / 2 + 112;
-    var py = Math.max(80, Math.min(160, h * 0.13));
-    var R = Math.ceil(Math.min(1300, Math.hypot(Math.max(px, w - px), Math.max(py, h - py))));
+  function sideWidth() {
+    var rem = parseFloat(getComputedStyle(root).fontSize) || 16;
+    return Math.min(26 * rem, Math.max(20 * rem, window.innerWidth * 0.22));
+  }
 
-    /* Keep the backing bitmap bounded: a few MB, not hundreds */
-    var dpr = Math.min(window.devicePixelRatio || 1, 2, 2800 / (2 * R));
-    canvas.width = Math.round(2 * R * dpr);
-    canvas.height = Math.round(2 * R * dpr);
-    field.style.width = field.style.height = (2 * R) + 'px';
-    field.style.left = (px - R) + 'px';
-    field.style.top = (py - R) + 'px';
+  /* Pole and reading-column geometry, in viewport coordinates */
+  function layout() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    if (desktopMq.matches) {
+      P.x = sideWidth() * 0.64;
+      P.y = Math.max(105, Math.min(165, vh * 0.16));
+    } else {
+      P.x = vw * 0.84;
+      P.y = 70;
+    }
+    P.R = Math.ceil(Math.hypot(Math.max(P.x, vw - P.x), Math.max(P.y, vh - P.y)));
+    root.style.setProperty('--pole-x', P.x + 'px');
+    root.style.setProperty('--pole-y', P.y + 'px');
 
-    var dark = mode === 'dark';
-    /* warm white, pale blue-white, faint amber */
-    var cols = dark
-      ? ['238,232,222', '214,224,240', '228,196,156']
-      : ['40,36,31', '52,60,74', '122,88,52'];
+    var col = document.querySelector('#_main > article.page');
+    if (col) {
+      var r = col.getBoundingClientRect();
+      if (r.width > 100) {
+        root.style.setProperty('--col-l', r.left + 'px');
+        root.style.setProperty('--col-r', r.right + 'px');
+      }
+    }
+  }
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, 2 * R, 2 * R);
-    ctx.lineCap = 'round';
-
-    /* very soft sky glow around the pole */
-    var g = ctx.createRadialGradient(R, R, 0, R, R, R * 0.7);
-    g.addColorStop(0, dark ? 'rgba(110,90,68,.12)' : 'rgba(138,95,53,.04)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 2 * R, 2 * R);
-
+  /* Per-star radius and colours only change with size or mode */
+  function prep(dark) {
+    var key = (dark ? 'd' : 'l') + P.R;
+    if (prepped.key === key) return;
+    prepped.key = key;
+    var cols = dark ? COLS.dark : COLS.light;
     for (var i = 0; i < stars.length; i++) {
       var s = stars[i];
-      var rad = 48 + s.u * (R - 48);
-      var fall = Math.max(0.35, 1.15 - rad / 1100);
-      var a = (dark ? 0.055 + s.mag * 0.62 : 0.04 + s.mag * 0.4) * fall;
-      ctx.strokeStyle = 'rgba(' + cols[s.col] + ',' + a.toFixed(3) + ')';
-      ctx.lineWidth = s.w;
-      if (dark && s.mag > 0.8) {
-        ctx.shadowColor = 'rgba(' + cols[s.col] + ',.35)';
-        ctx.shadowBlur = 3;
+      var c = cols[s.col];
+      var a = (dark ? 0.05 + s.mag * 0.6 : 0.035 + s.mag * 0.38) * Math.max(0.42, 1.1 - (40 + s.u * P.R) / 1700);
+      s.rad = 40 + s.u * (P.R - 40);
+      s.head = 'rgba(' + c + ',' + a.toFixed(3) + ')';
+      s.tail = 'rgba(' + c + ',' + (a * 0.38).toFixed(3) + ')';
+      s.halo = s.mag > 0.78 ? 'rgba(' + c + ',' + (a * (dark ? 0.14 : 0.08)).toFixed(3) + ')' : null;
+    }
+  }
+
+  function paint(ctx, st, ox, oy, rot, dark) {
+    var w = st.w, h = st.h;
+    var px = P.x - ox, py = P.y - oy;
+    ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.lineCap = 'butt';
+
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i], rad = s.rad;
+      if (px + rad < 0 || px - rad > w || py + rad < 0 || py - rad > h) continue;
+      var a0 = s.a0 + rot, mid = a0 + s.len * 0.38, a1 = a0 + s.len;
+
+      /* soft bloom on the brightest stars only */
+      if (s.halo) {
+        ctx.strokeStyle = s.halo;
+        ctx.lineWidth = s.w * 3.4;
+        ctx.beginPath();
+        ctx.arc(px, py, rad, mid, a1);
+        ctx.stroke();
       }
+
+      ctx.lineWidth = s.w;
+      /* the trail fades in at its start, so each arc reads as motion */
+      ctx.strokeStyle = s.tail;
       ctx.beginPath();
-      ctx.arc(R, R, rad, s.a0, s.a0 + s.len);
+      ctx.arc(px, py, rad, a0, mid);
       ctx.stroke();
-      ctx.shadowBlur = 0;
+      ctx.strokeStyle = s.head;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, mid, a1);
+      ctx.stroke();
     }
 
-    /* Polaris */
-    ctx.strokeStyle = dark ? 'rgba(248,242,232,.9)' : 'rgba(26,24,21,.75)';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(R, R, 6, 1.1, 1.1 + 38 * D2R);
-    ctx.stroke();
+    /* Polaris: a short, bright arc right at the pole */
+    if (px > -20 && px < w + 20 && py > -20 && py < h + 20) {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = dark ? 'rgba(248,242,232,.85)' : 'rgba(26,24,21,.7)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(px, py, 5.5, rot + 1.1, rot + 1.1 + EXPOSURE);
+      ctx.stroke();
+    }
   }
 
-  var resizeTimer = 0;
-  function scheduleDraw() {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () { drawPlate(false); }, 120);
+  function isSolid() {
+    if (!desktopMq.matches || drawerMoving) return true;
+    if (!drawer) return false;
+    if (typeof drawer.opened === 'boolean') return drawer.opened;
+    return drawer.hasAttribute('opened');
   }
 
-  new MutationObserver(function () { drawPlate(true); }).observe(root, {
+  var rot = still ? 0 : window.scrollY * SCROLL_TURN;
+  var lastIdle = 0;
+
+  function render(now) {
+    var dark = root.dataset.mode !== 'light';
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var angle = rot + (still ? 0 : (now / 1000) * IDLE_TURN);
+    var solid = isSolid();
+    root.classList.toggle('tr-solid', solid);
+    prep(dark);
+
+    var covered = false;
+    if (plateCtx && solid) {
+      var r = sideBg.getBoundingClientRect();
+      if (r.width > 0 && r.right > 0 && r.left < vw) {
+        fit(plateCv, plate, sideBg.clientWidth, Math.min(sideBg.clientHeight, vh * 2));
+        paint(plateCtx, plate, r.left, r.top, angle, dark);
+        covered = r.left <= 0 && r.right >= vw;
+      }
+    }
+
+    if (skyCtx && !covered) {
+      fit(skyCv, view, vw, vh);
+      paint(skyCtx, view, 0, 0, angle, dark);
+    }
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden) return;
+
+    var target = still ? 0 : window.scrollY * SCROLL_TURN;
+    var turning = Math.abs(target - rot) > 0.00004;
+    if (turning) rot += (target - rot) * 0.12;
+    else rot = target;
+
+    var idleDue = !still && now - lastIdle > 250;
+    if (!(turning || drawerMoving || dirty || idleDue)) return;
+    if (idleDue) lastIdle = now;
+    dirty = false;
+    render(now);
+  }
+
+  function markDirty() {
+    layout();
+    dirty = true;
+  }
+
+  new MutationObserver(function () { dirty = true; }).observe(root, {
     attributes: true,
     attributeFilter: ['data-mode']
   });
-  window.addEventListener('resize', scheduleDraw);
-  var drawer = document.getElementById('_drawer');
-  if (drawer) drawer.addEventListener('hy-drawer-transitioned', function () { drawPlate(false); });
-  drawPlate(true);
-  /* Hydejack may resize the sidebar after its JS boots */
-  setTimeout(function () { drawPlate(false); }, 600);
+  window.addEventListener('resize', markDirty);
+  if (drawer) {
+    drawer.addEventListener('hy-drawer-prepare', function () { drawerMoving = true; });
+    drawer.addEventListener('hy-drawer-move', function () { drawerMoving = true; });
+    drawer.addEventListener('hy-drawer-transitioned', function () { drawerMoving = false; dirty = true; });
+  }
+
+  layout();
+  requestAnimationFrame(frame);
+  /* Hydejack settles the sidebar after its JS boots */
+  setTimeout(markDirty, 500);
 
   /* ---------- Page behaviour (re-bound after Hydejack push-state) ---------- */
   var activeList = null;
@@ -280,6 +395,7 @@
 
     bindAnchors();
     updateSpy();
+    markDirty();
   }
 
   window.addEventListener('resize', updateRail);
